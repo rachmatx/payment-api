@@ -6,6 +6,29 @@ mewajibkan secret server `PAYMENT_WEBHOOK_SECRET` yang terpisah dari key merchan
 kecocokan intent/nominal dan deduplikasi transaksi. Verifikasi provider
 pada proyek ini masih simulasi.
 
+## Uji coba cepat dengan Smart Pay (lokal atau Railway)
+
+| Kebutuhan | URL server di Smart Pay |
+| --- | --- |
+| Railway (online) | `https://<domain-railway-anda>` (sama dengan `PAYMENT_API_URL` Laundry, tanpa `/api/transactions`) |
+| Emulator Android | `http://10.0.2.2:3000` |
+| HP via kabel USB | `http://127.0.0.1:3000` setelah `adb reverse tcp:3000 tcp:3000` |
+| HP satu WiFi dengan laptop | `http://<IP-laptop>:3000` (dicetak otomatis saat `npm start`) |
+| Server jalan di HP (Termux) | `http://127.0.0.1:3000` |
+
+* `npm start` (atau `npm run dev` untuk auto-restart) mencetak alamat LAN dan QR konfigurasi
+  `smartpay://config?...`. Scan dari Smart Pay: **Saya > Server & Koneksi > Impor dari QR**.
+  QR itu berisi API key, jadi jangan dibagikan; matikan dengan `SETUP_QR=0`. Di Railway QR tidak dicetak.
+* `GET /health` tanpa API key: cek server hidup. `GET /api/ping` dengan `X-Api-Key`: cek API key
+  dan apakah `PAYMENT_WEBHOOK_SECRET` sudah diisi (wajib untuk status dan pembayaran).
+* `GET /api/transactions?limit=50&status=PENDING` mendukung `limit` (1-100) dan filter status
+  (`PENDING`, `SUCCESS`, `CANCELLED`, `EXPIRED`, `FAILED`).
+* Semua error dijawab JSON `{ success: false, error }`, termasuk endpoint yang tidak ada.
+* Di Railway tanpa Volume, file SQLite hilang setiap deploy ulang. Pasang Volume dan arahkan `DB_FILE` ke sana
+  bila riwayat transaksi perlu disimpan.
+
+---
+
 Dokumen ini adalah panduan komprehensif untuk menginstal, mengatur, dan mengintegrasikan sistem **Payment API** ke dalam proyek aplikasi Anda (seperti Sistem Kasir, Toko Online, dsb).
 
 Payment API dibangun sebagai *Microservice* terpisah (menggunakan Node.js & SQLite). Tujuannya adalah menjadi layanan mandiri yang mengelola pembuatan tagihan dan mengirimkan notifikasi lunas (*Webhook*) ke aplikasi utama Anda.
