@@ -72,9 +72,21 @@ router.get('/:id/status', authenticateMerchant, requireCallbackSigning, async (r
     return signedResponse(res, 200, transaction, req.merchant);
   } catch { return res.status(500).json({ success: false, error: 'Status belum dapat diperiksa' }); }
 });
+const LIST_STATUSES = ['PENDING', 'SUCCESS', 'CANCELLED', 'EXPIRED', 'FAILED'];
 router.get('/', authenticateMerchant, async (req, res) => {
-  const rows = await (await getDb()).all('SELECT id, amount, method, status, created_at, paid_at FROM transactions WHERE merchant_id = ? ORDER BY created_at DESC LIMIT 10', [req.merchant.id]);
-  res.json({ success: true, data: rows });
+  // ?limit=1..100 (default 10, perilaku lama) dan ?status=PENDING|SUCCESS|... (opsional).
+  const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 10, 1), 100);
+  const status = typeof req.query.status === 'string' ? req.query.status.toUpperCase() : '';
+  if (status && !LIST_STATUSES.includes(status)) return res.status(400).json({ success: false, error: 'Filter status tidak valid' });
+  const now = new Date().toISOString();
+  const where = ['merchant_id = ?']; const params = [req.merchant.id];
+  if (status === 'EXPIRED') { where.push("status = 'PENDING' AND expired_at <= ?"); params.push(now); }
+  else if (status === 'PENDING') { where.push("status = 'PENDING' AND expired_at > ?"); params.push(now); }
+  else if (status) { where.push('status = ?'); params.push(status); }
+  const rows = await (await getDb()).all(`SELECT id, amount, method, status, customer_ref, created_at, paid_at, expired_at FROM transactions
+    WHERE ${where.join(' AND ')} ORDER BY created_at DESC, rowid DESC LIMIT ?`, [...params, limit]);
+  res.json({ success: true, data: rows.map(row => ({ ...row,
+    status: row.status === 'PENDING' && row.expired_at && Date.parse(row.expired_at) <= Date.now() ? 'EXPIRED' : row.status })) });
 });
 
 router.post('/find-transfer-target', authenticateMerchant, async (req, res) => {

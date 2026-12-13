@@ -1,12 +1,13 @@
 {
   "name": "payment_api",
-  "version": "1.0.0",
-  "description": "",
+  "version": "1.1.0",
+  "description": "Payment API simulasi untuk Sparkleen Laundry dan Smart Pay",
   "main": "index.js",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "start": "node src/app.js",
-    "test:integration": "node tests/laundry-webhook.integration.js"
+    "test:integration": "node tests/laundry-webhook.integration.js",
+    "dev": "node --watch src/app.js"
   },
   "keywords": [],
   "author": "",
@@ -17,6 +18,7 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "qrcode-terminal": "^0.12.0",
     "sqlite": "^5.1.1",
     "sqlite3": "^6.0.1",
     "uuid": "^14.0.0"
